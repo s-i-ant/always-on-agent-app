@@ -1,0 +1,9 @@
+# Extends the default ruleset. One false positive allowed, by path AND exact text.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Mermaid 12.1.0 upstream bundle (byte-identical to npm dist): a minified identifier, not a key"
+condition = "AND"
+paths = ['''public/vendor/mermaid\.min\.js''']
+regexes = ['''v=m\.atlasCount''']

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AAA brand assets</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  @font-face { font-family: "Inter"; src: url("../public/fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: "Literata"; src: url("../public/fonts/literata.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+
+  :root {
+    --bg: #f7f4ee; --surface: #fffdf9; --surface-2: #efe9de; --text: #1d1c19;
+    --muted: #625e55; --accent: #2747c9; --border: #e4dfd3;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161513; --surface: #1f1e1b; --surface-2: #2a2824; --text: #ece8df;
+      --muted: #a39e93; --accent: #9fb2ff; --border: #34322c;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161513; --surface: #1f1e1b; --surface-2: #2a2824; --text: #ece8df;
+    --muted: #a39e93; --accent: #9fb2ff; --border: #34322c;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 "Inter", system-ui, sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 32px 16px 80px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 36px; }
+  header img { height: 44px; width: auto; display: block; }
+  .theme { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; }
+  .theme button { font: inherit; font-size: 13px; font-weight: 500; color: var(--muted); background: none; border: 0; border-radius: 7px; padding: 8px 14px; min-height: 36px; cursor: pointer; }
+  .theme button[aria-pressed="true"] { background: var(--surface); color: var(--text); }
+  h1 { font: 600 30px/1.2 "Literata", Georgia, serif; letter-spacing: -0.01em; margin: 0 0 8px; }
+  h2 { font: 600 20px/1.3 "Literata", Georgia, serif; margin: 0 0 4px; }
+  .lede { color: var(--muted); margin: 0 0 40px; max-width: 62ch; }
+  section { margin: 0 0 48px; }
+  .meta { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+  .meta code { font-size: 12px; }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 16px; }
+  figure { margin: 0; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface); }
+  figure .stage { padding: 28px; display: grid; place-items: center; }
+  figure .stage.light { background: #f7f4ee; }
+  figure .stage.dark { background: #161513; }
+  figure .stage.flush { padding: 0; }
+  figure img { display: block; max-width: 100%; height: auto; }
+  figure .stage.flush img { width: 100%; }
+  figcaption { font-size: 13px; color: var(--muted); padding: 10px 14px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  figcaption a { color: var(--accent); }
+  .only-light, .only-dark { display: none; }
+  :root:not([data-theme="dark"]) .only-light { display: block; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .only-light { display: none; }
+    :root:not([data-theme="light"]) .only-dark { display: block; }
+  }
+  :root[data-theme="dark"] .only-dark { display: block; }
+  .live { width: 100%; aspect-ratio: 16 / 9; background: var(--aaa-video-background); }
+  .taglines { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px 24px; }
+  .taglines ol { margin: 0; padding-left: 22px; }
+  .taglines li { margin: 4px 0; }
+  .taglines .pick { font-weight: 600; }
+  .taglines .pick::after { content: "Pick"; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px; margin-left: 10px; vertical-align: 2px; }
+  blockquote { margin: 18px 0 0; padding: 14px 18px; background: var(--surface-2); border-radius: 10px; }
+  blockquote p { margin: 0; }
+  blockquote .sub { color: var(--muted); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .sw { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+  .sw i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border); display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <img class="only-light" src="lockup-light.svg" alt="Always-on Agent App">
+      <img class="only-dark" src="lockup-dark.svg" alt="Always-on Agent App">
+    </div>
+    <div class="theme" role="group" aria-label="Page theme">
+      <button type="button" data-set="auto" aria-pressed="true">Auto</button>
+      <button type="button" data-set="light" aria-pressed="false">Light</button>
+      <button type="button" data-set="dark" aria-pressed="false">Dark</button>
+    </div>
+  </header>
+
+  <h1>Brand assets for v1.0.0</h1>
+  <p class="lede">Every deliverable in <code>BRIEF.md</code>, direction E1. Assets with light and dark
+    versions are shown side by side on their own backgrounds. Switch the page theme to see the
+    single-version assets against both.</p>
+
+  <section>
+    <h2>1 · Wordmark</h2>
+    <p class="meta">Literata 600, outlined. <code>wordmark-light.svg</code>, <code>wordmark-dark.svg</code></p>
+    <div class="pair">
+      <figure><div class="stage light"><img src="wordmark-light.svg" alt="Wordmark, light"></div><figcaption><span>Light</span><a href="wordmark-light.svg">Open SVG</a></figcaption></figure>
+      <figure><div class="stage dark"><img src="wordmark-dark.svg" alt="Wordmark, dark"></div><figcaption><span>Dark</span><a href="wordmark-dark.svg">Open SVG</a></figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>2 · Lockup</h2>
+    <p class="meta">Icon plus wordmark, horizontal. <code>lockup-light.svg</code>, <code>lockup-dark.svg</code></p>
+    <div class="pair">
+      <figure><div class="stage light"><img src="lockup-light.svg" alt="Lockup, light"></div><figcaption><span>Light</span><a href="lockup-light.svg">Open SVG</a></figcaption></figure>
+      <figure><div class="stage dark"><img src="lockup-dark.svg" alt="Lockup, dark"></div><figcaption><span>Dark</span><a href="lockup-dark.svg">Open SVG</a></figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>3 · Social preview</h2>
+    <p class="meta">1280×640, light only (GitHub shows one image to everyone). <code>social-preview.png</code> from <code>social-preview.svg</code></p>
+    <figure><div class="stage flush"><img src="social-preview.png" alt="Social preview" width="1280" height="640"></div><figcaption><span>PNG, 1280×640</span><span><a href="social-preview.svg">Open SVG</a> · <a href="social-preview.png">Open PNG</a></span></figcaption></figure>
+  </section>
+
+  <section>
+    <h2>4 · README banner</h2>
+    <p class="meta">1600×400, switched with <code>&lt;picture&gt;</code> and <code>prefers-color-scheme</code>.</p>
+    <div style="display: grid; gap: 16px">
+      <figure><div class="stage flush"><img src="readme-banner-light.png" alt="README banner, light" width="1600" height="400"></div><figcaption><span>Light</span><span><a href="readme-banner-light.svg">Open SVG</a> · <a href="readme-banner-light.png">Open PNG</a></span></figcaption></figure>
+      <figure><div class="stage flush"><img src="readme-banner-dark.png" alt="README banner, dark" width="1600" height="400"></div><figcaption><span>Dark</span><span><a href="readme-banner-dark.svg">Open SVG</a> · <a href="readme-banner-dark.png">Open PNG</a></span></figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>5 · Video title and end cards</h2>
+    <p class="meta">1920×1080, light only, to match the light app in the recording. <code>video-title.svg</code>, <code>video-end.svg</code></p>
+    <div class="pair">
+      <figure><div class="stage flush"><img src="video-title.svg" alt="Video title card" width="1920" height="1080"></div><figcaption><span>Title</span><a href="video-title.svg">Open SVG</a></figcaption></figure>
+      <figure><div class="stage flush"><img src="video-end.svg" alt="Video end card" width="1920" height="1080"></div><figcaption><span>End</span><a href="video-end.svg">Open SVG</a></figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>6 · Video background and tokens</h2>
+    <p class="meta">1920×1080. Left: <code>video-background.svg</code>. Right: the same backdrop drawn live from <code>tokens.css</code> (<code>var(--aaa-video-background)</code>). The two should match, apart from the SVG's faint peaks.</p>
+    <div class="pair">
+      <figure><div class="stage flush"><img src="video-background.svg" alt="Video background" width="1920" height="1080"></div><figcaption><span>SVG</span><a href="video-background.svg">Open SVG</a></figcaption></figure>
+      <figure><div class="stage flush"><div class="live" role="img" aria-label="Video background drawn from tokens.css"></div></div><figcaption><span>Live from tokens.css</span><a href="tokens.css">Open CSS</a></figcaption></figure>
+    </div>
+    <div class="swatches" aria-label="Gradient stops">
+      <span class="sw"><i style="background: var(--aaa-bg-stop-1)"></i>--aaa-bg-stop-1 #1e39a8</span>
+      <span class="sw"><i style="background: var(--aaa-bg-stop-2)"></i>--aaa-bg-stop-2 #2747c9</span>
+      <span class="sw"><i style="background: var(--aaa-bg-stop-3)"></i>--aaa-bg-stop-3 #3653d4</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>7 · Taglines</h2>
+    <p class="meta">From <code>taglines.md</code> (copied here because a local page can't read the file).</p>
+    <div class="taglines">
+      <ol>
+        <li class="pick">An alternative interface for Claude Code.</li>
+        <li>Bring clarity to your work.</li>
+        <li>Your computer. Every device.</li>
+        <li>Start at your desk. Approve from anywhere.</li>
+        <li>Leave the desk. Keep the session.</li>
+      </ol>
+      <blockquote>
+        <p>An alternative interface for Claude Code.</p>
+        <p class="sub">Bring your own computer. Use it on every device.</p>
+        <p>Bring clarity to your work.</p>
+      </blockquote>
+      <p class="meta" style="margin: 10px 0 0">The three-line tag on the graphics (8-word limit waived for the graphics only).</p>
+    </div>
+  </section>
+</div>
+<script>
+  (function () {
+    var root = document.documentElement;
+    var buttons = document.querySelectorAll('.theme button');
+    function apply(mode) {
+      if (mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', mode);
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.set === mode)); });
+    }
+    var saved = 'auto';
+    try { saved = localStorage.getItem('aaa-brand-theme') || 'auto'; } catch (e) {}
+    apply(saved);
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        apply(b.dataset.set);
+        try { localStorage.setItem('aaa-brand-theme', b.dataset.set); } catch (e) {}
+      });
+    });
+  })();
+</script>
+</body>
+</html>

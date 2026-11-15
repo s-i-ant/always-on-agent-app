@@ -1,0 +1,20 @@
+[Unit]
+Description=Always-on Agent App (AAA)
+Documentation=https://github.com/s-i-ant/always-on-agent-app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Run as the user whose Claude Code sign-in and workspace the app should use.
+User=<user>
+WorkingDirectory=/opt/always-on-agent-app
+ExecStart=/usr/bin/node server.js
+Restart=on-failure
+RestartSec=5
+Environment=NODE_ENV=production
+
+# Settings come from .env in WorkingDirectory. See docs/configuration.md.
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- viewport-fit=cover is required for env(safe-area-inset-*) to resolve on iPhone. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Always-on Agent App</title>
+<meta name="description" content="An alternative interface for Claude Code, organised around what needs you.">
+<meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AAA">
+<!--
+  NOT black-translucent. That extends the web view up under the status bar
+  without extending its height, so the viewport ends exactly one status-bar
+  height (59px on this device) above the physical screen bottom — dead space no
+  element can reach, since even `position: fixed; inset: 0` only fills the
+  viewport. Measured on device: screen 932, viewport 873, top inset 59.
+-->
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/icons/favicon-64.png" sizes="64x64">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+
+<div class="app" id="app">
+  <header class="header">
+    <!-- v72: desktop only — hides or shows the chat list column. -->
+    <button class="icon-btn list-btn list-toggle" id="listBtn" type="button" aria-label="Hide the chat list" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M9.5 4v16M6 8.5h1M6 12h1"/></svg>
+    </button>
+    <button class="icon-btn chats-btn" id="menuBtn" aria-label="Open chats">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+      <b class="chats-count" id="chatsCount" hidden>0</b>
+    </button>
+    <div class="title-wrap">
+      <div class="crumb">
+        <button class="chat-folder" id="chatFolder" type="button" hidden></button>
+        <span class="header-meta" id="headerMeta"></span>
+      </div>
+      <div class="title" id="title">New chat</div>
+      <div class="plan-strip" id="planStrip" hidden aria-hidden="true"></div>
+    </div>
+    <button class="icon-btn todo-btn" id="todoBtn" aria-label="Plan, tasks and context for this chat">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M14.5 4v16M17 8.5h1M17 12h1"/></svg>
+      <b class="todo-badge" id="todoBadge" hidden>0</b>
+    </button>
+    <button class="icon-btn" id="moreBtn" aria-label="More" aria-haspopup="menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>
+    </button>
+    <!-- v80: replaces the inspector's Context pane. Opened by tapping "% context". -->
+    <div class="ctx-pop" id="ctxPop" role="dialog" aria-label="Context" hidden>
+      <div class="ctx-pop-head">Context</div>
+      <div class="ic-meter"><i id="icMeter"></i></div>
+      <div class="ic-figs" id="icFigs">No context figure yet.</div>
+      <button class="ctx-pop-item" id="icContinue" type="button"><b id="icContinueLabel">Continue in a new chat</b><small>Claude writes a handover first; it lands unsent so you read it before it goes.</small></button>
+      <button class="ctx-pop-item" id="icSave" type="button"><b>Save handover to workspace</b><small>The same handover, saved as a note.</small></button>
+      <button class="ctx-pop-item" id="forkBtn" type="button"><b>Branch this chat</b><small>Copies the transcript to a new chat; this one is left untouched.</small></button>
+    </div>
+    <div class="more-menu" id="moreMenu" role="menu" hidden>
+      <button type="button" role="menuitem" id="filesBtn">Files</button>
+      <button type="button" role="menuitem" id="turnUp">Previous message of mine</button>
+      <button type="button" role="menuitem" id="turnDown">Next message of mine</button>
+      <button type="button" role="menuitem" id="tipsBtn">Quick tips</button>
+      <button type="button" role="menuitem" id="settingsBtn">Settings</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabStrip" hidden aria-label="Open chats"></nav>
+
+  <div class="banner err" id="errBanner" hidden></div>
+
+  <div class="banner ctx" id="ctxBanner" hidden>
+    <span>Context <b id="ctxPct">0%</b> full.</span>
+    <button class="ctx-btn" id="handoverBtn" type="button">New chat</button>
+    <button class="ctx-btn ghost" id="saveCtxBtn" type="button">Save to workspace</button>
+    <button class="ctx-close" id="ctxClose" type="button" aria-label="Dismiss">&#10005;</button>
+  </div>
+
+  <div class="banner bgtasks" id="bgBanner" hidden aria-live="polite"></div>
+
+  <!-- v99: a new build arrived while you were busy. Tapping reloads into it. -->
+  <button class="install update-strip" id="updateStrip" type="button" hidden>
+    <span><b>Updated.</b> Tap to reload into the new version.</span>
+  </button>
+
+  <div class="install" id="installHint" hidden>
+    <div><b>Install this app.</b> Tap Share, then <b>Add to Home Screen</b> for a full-screen app with its own icon.</div>
+    <button id="installDismiss" type="button">Got it</button>
+  </div>
+
+  <div class="transcript-wrap">
+    <div class="transcript" id="transcript"></div>
+    <div class="blur-card" id="blurCard" hidden aria-live="polite">
+      <div class="blur-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="blur-title">Claude is working</div>
+      <div class="blur-sub">Tap anywhere to watch</div>
+    </div>
+    <button class="status-strip" id="statusStrip" type="button" hidden aria-live="polite"><i class="pulse" aria-hidden="true"></i><span id="statusText"></span></button>
+    <button class="jump" id="jumpBtn" hidden type="button" aria-label="Jump to latest">&#8595;</button>
+  </div>
+
+  <!-- v81: quick tips as a popup (blank chat link, or ⋯ → Quick tips). -->
+  <div class="tips-pop" id="tipsPop" role="dialog" aria-label="Quick tips" hidden></div>
+  <div class="ac" id="ac" hidden></div>
+  <div class="attachments" id="attachments" hidden></div>
+
+  <form class="composer" id="composer">
+    <div class="composer-box">
+      <textarea id="input" rows="1" placeholder="Message Claude…" autocapitalize="sentences" autocorrect="on" enterkeyhint="enter"></textarea>
+      <div class="composer-bar">
+        <input type="file" id="fileInput" multiple hidden>
+        <button class="icon-btn attach" id="attachBtn" type="button" aria-label="Attach file">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <div class="runbar" id="runbar">
+          <button class="run-chip" id="modelChip" type="button" data-pick="model" aria-label="Model">
+            <span class="run-chip-k">Model</span><span class="run-chip-v"></span>
+          </button>
+          <button class="run-chip" id="effortChip" type="button" data-pick="effort" aria-label="Effort">
+            <span class="run-chip-k">Effort</span><span class="run-chip-v"></span>
+          </button>
+          <button class="run-chip" id="permChip" type="button" data-pick="permissionMode" aria-label="Permissions">
+            <span class="run-chip-k">Permissions</span><span class="run-chip-v"></span>
+          </button>
+        </div>
+        <button class="send" id="sendBtn" type="submit" aria-label="Send" disabled>
+          <svg viewBox="0 0 24 24" id="sendIcon"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="status-alert" id="statusAlert" hidden role="status" aria-live="polite">
+  <div class="status-alert-card">
+    <div class="status-alert-title" id="statusAlertTitle">Done</div>
+    <div class="status-alert-body" id="statusAlertBody"></div>
+    <div class="status-alert-actions">
+      <button class="status-alert-btn primary" id="statusAlertJump" type="button" hidden></button>
+      <button class="status-alert-btn" id="statusAlertBtn" type="button">Dismiss</button>
+    </div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- v69: open chats as a card grid (phone). Replaces the tab strip; same synced tab list. -->
+<section class="chat-grid" id="chatGrid" hidden aria-label="Open chats">
+  <div class="cg-head">
+    <button class="cg-link" id="cgAll" type="button">All chats</button>
+    <h2>Open chats</h2>
+    <button class="cg-link" id="cgClose" type="button">Done</button>
+  </div>
+  <div class="cg-cards" id="cgCards"></div>
+  <div class="cg-foot">
+    <button class="cg-new" id="cgNew" type="button">+ New chat</button>
+  </div>
+</section>
+
+<!-- v77: wide screens — Inbox, Projects, Chats and Agents open here, over the chat, as tiles. -->
+<section class="hub" id="hub" hidden aria-label="Browse">
+  <div class="hub-head">
+    <button class="icon-btn list-toggle" type="button" aria-label="Hide the chat list" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M9.5 4v16M6 8.5h1M6 12h1"/></svg>
+    </button>
+    <h2 class="hub-title" id="hubTitle">Chats</h2>
+    <button class="icon-btn" id="hubRefresh" type="button" aria-label="Refresh">
+      <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+    <button class="cg-link hub-back" id="hubBack" type="button">Back to chat</button>
+  </div>
+  <div class="hub-body" id="hubBody"></div>
+</section>
+
+<!-- v70: one project — the chain of chats, its tasks, and what a new part starts with. -->
+<section class="proj-page" id="projPage" hidden aria-label="Project">
+  <div class="pp-head">
+    <button class="icon-btn list-toggle" type="button" aria-label="Hide the chat list" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M9.5 4v16M6 8.5h1M6 12h1"/></svg>
+    </button>
+    <button class="cg-link" id="ppBack" type="button">‹ Projects</button>
+    <span class="pp-spacer"></span>
+    <button class="cg-link" id="ppMenu" type="button" aria-label="Project actions" aria-haspopup="menu">⋯</button>
+    <!-- v100: brings back the inspector (the project's Steps) once hidden. -->
+    <button class="icon-btn todo-btn pp-insp-btn" id="ppInspBtn" type="button" aria-label="Show Steps">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M14.5 4v16M17 8.5h1M17 12h1"/></svg>
+      <b class="todo-badge" id="ppInspBadge" hidden>0</b>
+    </button>
+  </div>
+  <!-- v93: the project's ⋯, a popover like the chat's ⋯ and the context popover. -->
+  <div class="ctx-pop pp-pop" id="ppPop" role="menu" aria-label="Project actions" hidden></div>
+  <div class="pp-body" id="ppBody"></div>
+</section>
+
+<nav class="drawer" id="drawer" aria-label="Conversations">
+  <!-- v100: drag to widen or narrow the list (wide screens); double-click resets. -->
+  <div class="col-resize" id="listResize" data-col="list" role="separator" aria-orientation="vertical" aria-label="Resize the chat list" tabindex="0"></div>
+  <div class="drawer-head">
+    <!-- v80: wide screens hide the list from inside it; the main column's copy shows it again. -->
+    <button class="icon-btn list-toggle drawer-toggle" type="button" aria-label="Hide the chat list" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M9.5 4v16M6 8.5h1M6 12h1"/></svg>
+    </button>
+    <h2>Chats</h2>
+    <button class="icon-btn" id="refreshBtn" aria-label="Refresh">
+      <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </div>
+  <button class="new-btn" id="newBtn" type="button">New chat</button>
+  <div class="seg" id="viewSeg">
+    <button type="button" data-view="inbox">Inbox</button>
+    <button type="button" data-view="projects" hidden>Projects</button>
+    <button type="button" data-view="chats" class="on">Chats</button>
+    <button type="button" data-view="agents">Agents</button>
+  </div>
+  <!-- v77: wide screens — the open chats as a quick switcher; history lives in the Chats hub. -->
+  <div class="open-switch" id="openSwitch" aria-label="Open chats"></div>
+  <div class="search-row">
+    <input class="chat-search" id="chatSearch" type="search" placeholder="Search projects and chats" autocomplete="off">
+    <button class="todo-filter" id="todoFilter" type="button" aria-pressed="false">Open tasks</button>
+  </div>
+  <div class="session-list" id="sessionList"></div>
+  <button class="arch-toggle" id="archToggle" type="button" hidden>Show archived</button>
+</nav>
+
+<div class="sheet settings" id="sheet" aria-label="Settings">
+  <div class="grabber"></div>
+  <div class="set-head">
+    <button class="set-back" id="setBack" type="button" hidden>‹ Settings</button>
+    <h3 class="set-title" id="setTitle">Settings</h3>
+  </div>
+
+  <!-- ===== main page ===== -->
+  <section class="set-page" data-page="main">
+    <div class="set-group">
+      <div class="set-label">New chats</div>
+      <div class="set-card">
+        <label class="set-row" for="agentSel"><span>Run as agent</span>
+          <select id="agentSel"><option value="">Default (general Claude Code)</option></select>
+        </label>
+      </div>
+      <div class="set-foot">Starts new conversations under one of your agent definitions.</div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Projects</div>
+      <div class="set-card">
+        <label class="set-row"><span>Projects</span>
+          <input type="checkbox" class="switch" id="projSwitch"></label>
+        <div class="proj-setup" id="projSetup" hidden>
+          <label class="set-row set-input" for="projDirIn"><span>Projects folder</span>
+            <input id="projDirIn" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80"></label>
+          <label class="set-row set-input" for="projArchIn"><span>Archive folder</span>
+            <input id="projArchIn" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80"></label>
+          <div class="proj-setup-err" id="projSetupErr" role="alert"></div>
+          <button class="set-row set-action" id="projCreateBtn" type="button">Create folders and turn on</button>
+        </div>
+      </div>
+      <div class="set-foot" id="projFoot"></div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Appearance</div>
+      <div class="set-card">
+        <label class="set-row" for="fontSel"><span>Font for Claude's replies</span>
+          <select id="fontSel">
+            <option value="literata">Literata</option>
+            <option value="atkinson">Atkinson Hyperlegible Next</option>
+            <option value="plex">IBM Plex Sans</option>
+            <option value="grotesk">Space Grotesk</option>
+            <option value="system">System default</option>
+          </select>
+        </label>
+        <label class="set-row"><span>Scroll to Claude's reply when it finishes</span>
+          <input type="checkbox" class="switch" id="stAutoScroll"></label>
+      </div>
+      <div class="set-foot">Fonts load from this server, not a CDN. Scrolling lands on
+        the start of the final answer, skipping the tool calls and reasoning above it.</div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Status signals</div>
+      <div class="set-card">
+        <label class="set-row"><span>Show run status</span>
+          <input type="checkbox" class="switch" id="stEnabled"></label>
+        <div class="status-subs" id="statusSubs">
+          <label class="set-row"><span>Tint the header by status</span>
+            <input type="checkbox" class="switch" id="stTint"></label>
+          <label class="set-row"><span>Blur the chat while working</span>
+            <input type="checkbox" class="switch" id="stBlur"></label>
+          <label class="set-row"><span>Alert when done or waiting</span>
+            <input type="checkbox" class="switch" id="stAlert"></label>
+        </div>
+      </div>
+      <div class="set-foot">Blurring hides the reply as it streams — useful if you would rather be
+        told when it is finished than watch it arrive.</div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-card">
+        <button class="set-row set-nav" data-goto="notify" type="button">
+          <span>Notifications</span><span class="set-val" id="notifySummary"></span><i class="chev" aria-hidden="true">›</i>
+        </button>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Usage</div>
+      <div class="set-card set-pad"><div class="info" id="usage"></div></div>
+    </div>
+
+    <div class="set-group" id="signOutField" hidden>
+      <div class="set-label">Access</div>
+      <div class="set-card">
+        <button class="set-row set-action" id="signOutBtn" type="button">Sign out</button>
+      </div>
+      <div class="set-foot">Ends this device's session. Other signed-in devices stay signed in.</div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-card">
+        <button class="set-row set-nav" data-goto="dev" type="button">
+          <span>Developer</span><i class="chev" aria-hidden="true">›</i>
+        </button>
+      </div>
+      <div class="set-foot">Session ID, build and viewport diagnostics, installation health.</div>
+    </div>
+    <div class="set-foot set-sync">Settings and open tabs are shared across your devices.</div>
+  </section>
+
+  <!-- ===== notifications page ===== -->
+  <section class="set-page" data-page="notify" hidden>
+    <div class="set-group">
+      <div class="set-card set-pad">
+        <div class="push-state" id="pushState">Checking…</div>
+        <div class="btn-row">
+          <button class="mini-btn" id="pushBtn" type="button">Enable</button>
+          <button class="mini-btn" id="pushTestBtn" type="button" hidden>Send test</button>
+        </div>
+      </div>
+      <div class="set-foot">Only fires when the app isn't already open. iOS asks once — if you
+        decline, re-enabling means removing and re-adding the app to your Home Screen.</div>
+    </div>
+
+    <div class="push-prefs" id="pushPrefs" hidden>
+      <div class="set-group">
+        <div class="set-label">Notify me when</div>
+        <div class="set-card">
+          <label class="set-row"><span>Turn finished</span><input type="checkbox" class="switch" data-ntype="turn"></label>
+          <label class="set-row"><span>Permission needed</span><input type="checkbox" class="switch" data-ntype="permission"></label>
+          <label class="set-row"><span>Claude has a question</span><input type="checkbox" class="switch" data-ntype="question"></label>
+          <label class="set-row"><span>Turn failed</span><input type="checkbox" class="switch" data-ntype="failure"></label>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <div class="set-label">Quiet</div>
+        <div class="set-card">
+          <label class="set-row" for="muteSel"><span>Mute</span>
+            <select id="muteSel">
+              <option value="">Not muted</option>
+              <option value="1">1 hour</option>
+              <option value="4">4 hours</option>
+              <option value="8">8 hours</option>
+              <option value="forever">Until I unmute</option>
+            </select>
+          </label>
+          <label class="set-row"><span>Quiet hours</span><input type="checkbox" class="switch" id="quietOn"></label>
+          <div class="set-row quiet-times" id="quietTimes">
+            <input type="time" id="quietStart"><span>to</span><input type="time" id="quietEnd">
+          </div>
+        </div>
+        <div class="set-foot" id="muteNote"></div>
+      </div>
+
+      <div class="set-group">
+        <div class="set-label">Devices</div>
+        <div class="set-card">
+          <div class="set-row"><span id="deviceCount">Devices</span>
+            <button class="mini-btn" id="keepThisBtn" type="button">This device only</button>
+          </div>
+        </div>
+        <div class="set-foot">A reinstall replaces this device's old registration the next time
+          the app opens. "This device only" removes every other device, including ones you still use.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== developer page ===== -->
+  <section class="set-page" data-page="dev" hidden>
+    <div class="set-group">
+      <div class="set-label">Current chat</div>
+      <div class="set-card set-pad">
+        <div class="session-id" id="sessionIdText">not started</div>
+        <div class="btn-row">
+          <button class="mini-btn" id="copyResume" type="button">Copy resume command</button>
+          <button class="mini-btn" id="copyId" type="button">Copy ID</button>
+        </div>
+      </div>
+      <div class="set-foot">Chats started here don't appear in the terminal <code>/resume</code> picker — resume them by ID.</div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Environment</div>
+      <div class="set-card set-pad"><div class="info" id="info"></div></div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Open chats log</div>
+      <div class="set-card set-pad"><div class="info" id="tabLog"></div></div>
+      <div class="set-foot">The last 20 chats opened or closed on this device, and what did it. If a closed chat comes back, screenshot this.</div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Installation health</div>
+      <div class="set-card set-pad">
+        <div class="doctor" id="doctor"></div>
+        <button class="mini-btn" id="doctorBtn" type="button">Run check</button>
+      </div>
+    </div>
+
+    <div class="set-group">
+      <div class="set-label">Layout</div>
+      <div class="set-card">
+        <button class="set-row set-action" id="debugBtn" type="button">Show layout outlines</button>
+      </div>
+      <div class="set-foot">Outlines each screen region, for diagnosing iOS viewport issues from a screenshot.</div>
+    </div>
+  </section>
+</div>
+
+<!--
+  Chat task list: the human's own checklist for steering this chat, plus a
+  read-only view of Claude's own task list. See CLAUDE.md § Chat task lists.
+-->
+<div class="sheet todo-sheet" id="todoSheet" aria-label="This chat">
+  <div class="grabber"></div>
+  <div class="col-resize" id="inspResize" data-col="insp" role="separator" aria-orientation="vertical" aria-label="Resize this panel" tabindex="0"></div>
+  <div class="itabs-row">
+  <div class="itabs" id="itabs" role="tablist">
+    <button type="button" role="tab" data-pane="tasks">Steps</button>
+    <button type="button" role="tab" data-pane="activity">Activity</button>
+    <button type="button" role="tab" data-pane="plan">Plan</button>
+    <button type="button" role="tab" data-pane="project" hidden>Project</button>
+  </div>
+    <!-- v80: wide screens hide the inspector from inside it; the header's button shows it again. -->
+    <button class="icon-btn insp-close" id="inspClose" type="button" aria-label="Hide this panel">
+      <svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M14.5 4v16M17 8.5h1M17 12h1"/></svg>
+    </button>
+  </div>
+
+  <section class="ipane" data-pane="activity" hidden>
+    <div class="set-label">Running in the background</div>
+    <div class="ia-bg" id="iaBg"></div>
+    <div class="set-label">Latest turn</div>
+    <div class="ia-steps" id="iaSteps"></div>
+  </section>
+
+  <section class="ipane" data-pane="tasks" hidden>
+  <div class="todo-missing" id="todoMissing" hidden>
+    <span id="todoMissingText"></span>
+    <div class="btn-row">
+      <button class="mini-btn" id="todoRecreate" type="button">Recreate here</button>
+      <button class="mini-btn" id="todoChoose" type="button">Choose folder</button>
+    </div>
+  </div>
+
+  <!-- v100: one bar to filter by type, with what's waiting and a dot for what's new. -->
+  <div class="sf-bar" id="sfBar" role="toolbar" aria-label="Show"></div>
+
+  <!-- v98: Decisions — choices only you can make; Claude keeps working while they wait.
+       v100: each type is its own collapsible section; Heads-up moved above Steps. -->
+  <section class="sf-sec" data-sec="decisions" id="decBlock">
+    <button class="sf-head" type="button" data-sec-toggle="decisions" aria-expanded="true">
+      <span class="sf-name">Decisions</span><span class="sf-stat" id="decProgress"></span><span class="sf-chev" aria-hidden="true"></span></button>
+    <div class="sf-body"><div class="dec-list" id="decList"></div></div>
+  </section>
+
+  <!-- v98: Heads-up — things to know, nothing to do. -->
+  <section class="sf-sec" data-sec="notes" id="noteBlock">
+    <button class="sf-head" type="button" data-sec-toggle="notes" aria-expanded="true">
+      <span class="sf-name">Heads-up</span><span class="sf-stat" id="noteProgress"></span><span class="sf-chev" aria-hidden="true"></span></button>
+    <div class="sf-body"><div class="note-list" id="noteList"></div></div>
+  </section>
+
+  <!-- v76: Steps — the build runbook shared with Claude (and every chat in the project). -->
+  <section class="sf-sec" data-sec="steps" id="stepsBlock">
+    <button class="sf-head" type="button" data-sec-toggle="steps" aria-expanded="true">
+      <span class="sf-name">Steps</span><span class="sf-stat" id="stepsProgress"></span><span class="sf-chev" aria-hidden="true"></span></button>
+    <div class="sf-body">
+      <div class="steps-scope" id="stepsScope"></div>
+      <div class="todo-list steps-list" id="todoList"></div>
+      <form class="todo-add" id="todoAdd">
+        <input id="todoInput" type="text" placeholder="Add a step…" autocomplete="off" enterkeyhint="done">
+        <button class="mini-btn" type="submit">Add</button>
+      </form>
+    </div>
+  </section>
+  <div class="set-foot">Claude puts things you need to run in Steps, choices only you can make in Decisions, and things you should know in Heads-up. It sees what you tick and answer, and amends what you haven't done.</div>
+  <div class="todo-loc">
+    <span id="todoWhere"></span>
+    <button class="mini-btn" id="todoLocBtn" type="button">Save tasks to…</button>
+  </div>
+  </section>
+
+  <section class="ipane" data-pane="plan" hidden>
+  <div class="set-label todo-plan-head">Claude's plan <span id="planProgress"></span></div>
+  <div class="todo-plan" id="planList"></div>
+  <details class="todo-plan-doc" id="planDetails" hidden>
+    <summary>Latest plan</summary>
+    <div class="body" id="planBody"></div>
+  </details>
+
+  </section>
+
+  <!-- v100: on the project page the inspector is the project's: Steps + Project (was the page's aside). -->
+  <section class="ipane" data-pane="project" hidden>
+    <div class="ip-project" id="ipProject"></div>
+  </section>
+
+</div>
+
+<div class="sheet" id="pickSheet" aria-label="Choose a setting">
+  <div class="grabber"></div>
+  <h3 class="pick-title" id="pickTitle"></h3>
+  <div class="pick-list" id="pickList"></div>
+</div>
+
+<!-- v70, rewritten v73, tiles v77: how a new chat in the chain starts. -->
+<div class="sheet cont-sheet" id="contSheet" aria-label="New chat in chain">
+  <div class="grabber"></div>
+  <h3 class="cont-title" id="contTitle">New chat in chain</h3>
+  <p class="cont-lede" id="contLede"></p>
+  <div class="cont-label">How it starts</div>
+  <div class="cont-tiles" id="contStart" role="radiogroup" aria-label="How it starts"></div>
+  <div class="cont-label" id="contIncLabel">Include</div>
+  <div class="cont-tiles" id="contInclude"></div>
+  <div class="cont-actions">
+    <button class="cont-btn ghost" id="contCancel" type="button">Cancel</button>
+    <button class="cont-btn" id="contGo" type="button">Open new chat</button>
+  </div>
+</div>
+
+<!-- v93: new project, rename, link, merge, remove — laid out like New chat in chain. -->
+<div class="sheet cont-sheet pj-dialog" id="projDialog" aria-label="Project">
+  <div class="grabber"></div>
+  <h3 class="cont-title" id="pdTitle"></h3>
+  <p class="cont-lede" id="pdLede"></p>
+  <form id="pdForm" novalidate>
+    <div id="pdBody"></div>
+    <div class="pd-err" id="pdErr" role="alert" hidden></div>
+    <div class="cont-actions">
+      <button class="cont-btn ghost" id="pdCancel" type="button">Cancel</button>
+      <button class="cont-btn" id="pdGo" type="submit"></button>
+    </div>
+  </form>
+</div>
+
+<div class="sheet" id="filesSheet" aria-label="Workspace files">
+  <div class="grabber"></div>
+  <div class="files-head">
+    <button class="files-up" id="filesUp" type="button" hidden>↑ Up</button>
+    <span class="files-path" id="filesPath">Workspace</span>
+    <button class="files-zip" id="filesZip" type="button" aria-label="Download this folder as a zip">Download folder</button>
+  </div>
+  <div class="file-list" id="fileList"></div>
+</div>
+
+<div class="signin" id="signin" hidden>
+  <form class="signin-card" id="signinForm">
+    <h1>Always-on Agent App</h1>
+    <label for="signinPassword">Password</label>
+    <input id="signinPassword" type="password" autocomplete="current-password" required>
+    <button type="submit" id="signinBtn">Sign in</button>
+    <div class="signin-err" id="signinErr" role="alert"></div>
+  </form>
+</div>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

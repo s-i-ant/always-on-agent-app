@@ -1,0 +1,41 @@
+/*
+ * Always-on Agent App: brand tokens for the launch video.
+ *
+ * The video background (video-background.svg) is drawn from these values, so a
+ * recording tool can paint the same backdrop live behind floating device frames:
+ *
+ *   .stage { background: var(--aaa-video-background); }
+ *
+ * The SVG is exact for 1920x1080. At other sizes the CSS version scales the same
+ * way the SVG does: the linear gradient follows the box, the glow keeps its radius.
+ * The faint "AAA" peaks in the SVG's corner are not part of these tokens; overlay
+ * video-background.svg itself if you want them.
+ */
+:root {
+  /* Fixed brand colours (BRIEF.md "Fixed", public/app.css, tools/make-icons.js). */
+  --aaa-cobalt: #2747c9;       /* icon background, light-theme accent */
+  --aaa-cobalt-light: #9fb2ff; /* dark-theme accent */
+  --aaa-paper: #fffdf9;        /* icon foreground, light-theme surface */
+  --aaa-bg-light: #f7f4ee;
+  --aaa-bg-dark: #161513;
+  --aaa-surface-dark: #1f1e1b;
+  --aaa-ink-light: #1d1c19;
+  --aaa-ink-dark: #ece8df;
+  --aaa-muted-light: #625e55;
+  --aaa-muted-dark: #a39e93;
+
+  /* Video background: a cobalt linear gradient plus a soft paper glow. */
+  --aaa-bg-angle: 160deg;
+  --aaa-bg-stop-1: #1e39a8;  /* at 0% */
+  --aaa-bg-stop-2: #2747c9;  /* at 55%: the brand cobalt */
+  --aaa-bg-stop-3: #3653d4;  /* at 100% */
+  --aaa-bg-glow: rgb(255 253 249 / 0.06); /* paper at 6% */
+  --aaa-bg-glow-radius: 900px;
+  --aaa-bg-glow-at: 30% 20%;
+
+  --aaa-video-gradient: linear-gradient(var(--aaa-bg-angle),
+      var(--aaa-bg-stop-1) 0%, var(--aaa-bg-stop-2) 55%, var(--aaa-bg-stop-3) 100%);
+  --aaa-video-glow: radial-gradient(circle var(--aaa-bg-glow-radius) at var(--aaa-bg-glow-at),
+      var(--aaa-bg-glow), transparent);
+  --aaa-video-background: var(--aaa-video-glow), var(--aaa-video-gradient);
+}

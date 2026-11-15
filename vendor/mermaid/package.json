@@ -1,0 +1,12 @@
+{
+  "name": "aaa-mermaid-bundle",
+  "private": true,
+  "description": "Build-time only. Produces public/vendor/mermaid.min.js, loaded by public/diagram.js the first time a chat shows a mermaid block. The server never loads this; run build.sh after changing the version.",
+  "type": "module",
+  "scripts": {
+    "build": "sh build.sh"
+  },
+  "dependencies": {
+    "mermaid": "12.1.0"
+  }
+}
