@@ -10,6 +10,7 @@ import {
   opAdd, opUpdate, opReplacePending, opRemove, opDone, formatSteps, StepError, STEPS_PROMPT,
   opDecideAdd, opDecideUpdate, opDecideWithdraw, opNoteAdd, opNoteRetract, formatAll,
 } from '../lib/steps-tools.js';
+import { parseTodoFile, replaceItems, withSection, serialiseTodoFile, listsOf } from '../lib/todos.js';
 
 let n = 0;
 function check(name, fn) { fn(); n += 1; console.log(`ok ${n} - ${name}`); }
@@ -160,6 +161,25 @@ check('formatAll: Claude reads all three lists', () => {
 
 check('prompt names the decision and heads-up tools', () => {
   for (const t of ['mcp__steps__decide_add', 'mcp__steps__note_add', 'AskUserQuestion']) assert.ok(STEPS_PROMPT.includes(t), t);
+});
+
+check('1.0.1: a checklist inside a body stays body text, not extra steps', () => {
+  const body = 'Check these:\n- [ ] one\n- [x] two\n  * [X] nested\n\n```bash\nls\n```';
+  let parsed = parseTodoFile('');
+  parsed = replaceItems(parsed, [{ text: 'Step A', done: false, depth: 0, id: 'aaa1', body }, { text: 'Step B', done: false, depth: 0, id: 'bbb2' }]);
+  parsed = withSection(parsed, 'notes', [{ id: 'nn01', title: 'Note', kind: 'risk', detail: '- [ ] in a note' }]);
+  parsed = withSection(parsed, 'decisions', [{ id: 'dd01', question: 'Pick', context: '- [ ] in a decision', options: [{ label: 'A' }] }]);
+  const file = serialiseTodoFile({ id: 'chat-1', title: 'T', parsed, updated: '2026-12-01T00:00' });
+  assert.doesNotMatch(file, /^\s*[-*+] \[[ xX]\] (one|two|nested|in a)/m, 'no body line reads as a checkbox in the file');
+  const back = listsOf(parseTodoFile(file));
+  assert.deepEqual(back.steps.map((x) => x.text), ['Step A', 'Step B']);
+  assert.equal(back.steps[0].body, body, 'body round-trips exactly');
+  assert.equal(back.notes.length, 1);
+  assert.equal(back.notes[0].detail, '- [ ] in a note');
+  assert.equal(back.decisions.length, 1);
+  assert.equal(back.decisions[0].context, '- [ ] in a decision');
+  const again = serialiseTodoFile({ id: 'chat-1', title: 'T', parsed: parseTodoFile(file), updated: '2026-12-01T00:00' });
+  assert.equal(again, file, 'stable across a second write');
 });
 
 console.log(`\n${n} checks passed`);

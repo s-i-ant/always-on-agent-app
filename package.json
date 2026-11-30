@@ -1,6 +1,6 @@
 {
   "name": "always-on-agent-app",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "An alternative interface for Claude Code, organised around what needs you. Self-hosted, on every device. Runs on the Claude Agent SDK.",
   "scripts": {

@@ -4,6 +4,14 @@ Notable changes to Always-on Agent App. Format follows
 [Keep a Changelog](https://keepachangelog.com/); releases follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2026-12-01
+
+### Fixed
+- **A checklist inside a step no longer turns into extra steps.** When Claude wrote a step,
+  decision or Heads-up whose details contained `- [ ]` or `- [x]` lines, each of those lines
+  came back as a separate step the next time the list was read. They now stay in the body
+  where they were written.
+
 ## [1.0.0] — 2026-12-01
 
 **First public release.** The app was previously a private, single-deployment project. The
